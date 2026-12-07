@@ -1,0 +1,15 @@
+{
+  "name": "ejemplojuego",
+  "version": "1.0.0",
+  "description": "",
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "dev": "npm --prefix ejemplo-juego run dev",
+    "build": "npm --prefix ejemplo-juego run build",
+    "preview": "npm --prefix ejemplo-juego run preview",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  }
+}

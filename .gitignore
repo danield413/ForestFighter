@@ -1,0 +1,35 @@
+# These rules apply recursively to every subfolder, including ejemplo-juego/.
+
+# Dependencies and generated builds
+node_modules/
+dist/
+dist-ssr/
+build/
+coverage/
+.nyc_output/
+
+# Tool caches and temporary files
+.vite/
+.cache/
+*.tsbuildinfo
+*.tmp
+*.temp
+
+# Logs and local configuration
+logs/
+*.log
+*.local
+.env
+.env.*
+!.env.example
+
+# Editor and operating-system files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

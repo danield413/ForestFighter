@@ -1,0 +1,236 @@
+:root {
+  color-scheme: dark;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  background: #070d14;
+}
+
+#app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+#app > div {
+  top: 0;
+  left: 0;
+}
+
+canvas {
+  display: block;
+}
+
+.start-form-wrapper {
+  width: 440px;
+}
+
+.start-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 12px;
+  user-select: none;
+}
+
+.gothic-frame {
+  position: relative;
+  padding: 3px;
+  background: linear-gradient(180deg, #8c8275 0%, #4a423b 48%, #221d1a 100%);
+  clip-path: polygon(
+    16px 0,
+    calc(100% - 16px) 0,
+    100% 50%,
+    calc(100% - 16px) 100%,
+    16px 100%,
+    0 50%
+  );
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.78));
+}
+
+.name-frame {
+  width: 316px;
+  margin: 0 auto 4px;
+}
+
+.start-name-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 24px;
+  border: none;
+  outline: none;
+  text-align: center;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: #f4ead5;
+  background: linear-gradient(180deg, #171d1b 0%, #0e1211 100%);
+  clip-path: polygon(
+    14px 0,
+    calc(100% - 14px) 0,
+    100% 50%,
+    calc(100% - 14px) 100%,
+    14px 100%,
+    0 50%
+  );
+}
+
+.start-name-input::placeholder {
+  color: #9e9689;
+  font-weight: 600;
+}
+
+.difficulty-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.difficulty-frame {
+  width: 268px;
+  margin: 0 auto;
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+
+.difficulty-frame:has(.difficulty-btn.is-selected) {
+  background: linear-gradient(180deg, #a3e635 0%, #4d7c0f 48%, #283618 100%);
+  filter: drop-shadow(0 0 10px rgba(132, 204, 22, 0.55));
+}
+
+.difficulty-frame:hover {
+  transform: translateY(-1px);
+}
+
+.difficulty-btn {
+  width: 100%;
+  height: 40px;
+  border: none;
+  cursor: pointer;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  color: #e7decb;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.9);
+  background: linear-gradient(180deg, #3c322b 0%, #241d19 100%);
+  clip-path: polygon(
+    14px 0,
+    calc(100% - 14px) 0,
+    100% 50%,
+    calc(100% - 14px) 100%,
+    14px 100%,
+    0 50%
+  );
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.difficulty-btn:hover {
+  color: #fff7e6;
+  background: linear-gradient(180deg, #4b3f36 0%, #2e2520 100%);
+}
+
+.difficulty-btn.is-selected {
+  color: #f0fdf4;
+  background: linear-gradient(180deg, #4f6b47 0%, #2c3f2a 100%);
+}
+
+.difficulty-status {
+  margin: 4px 0 0;
+  min-height: 20px;
+  padding: 4px 14px;
+  border-radius: 6px;
+  background: rgba(8, 12, 11, 0.72);
+  color: #f1e6cf;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  text-shadow: 0 2px 4px #000000;
+}
+
+.start-error {
+  margin: 0;
+  min-height: 18px;
+  color: #fca5a5;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  text-shadow: 0 2px 4px #000000;
+}
+
+.play-frame {
+  width: 296px;
+  margin-top: 2px;
+  background: linear-gradient(180deg, #d69e5c 0%, #78350f 50%, #3b1708 100%);
+  filter: drop-shadow(0 0 14px rgba(245, 158, 11, 0.45));
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+
+.play-frame:hover {
+  transform: scale(1.03);
+  filter: drop-shadow(0 0 18px rgba(251, 191, 36, 0.65));
+}
+
+.play-frame::before,
+.play-frame::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  background: radial-gradient(circle at 35% 35%, #fca5a5, #dc2626 60%, #7f1d1d 100%);
+  transform: translateY(-50%) rotate(45deg);
+  z-index: 2;
+  pointer-events: none;
+  box-shadow: 0 0 6px rgba(239, 68, 68, 0.85);
+}
+
+.play-frame::before {
+  left: 10px;
+}
+
+.play-frame::after {
+  right: 10px;
+}
+
+.play-btn {
+  width: 100%;
+  height: 50px;
+  border: none;
+  cursor: pointer;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: #fef3c7;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.95);
+  background: linear-gradient(180deg, #992b24 0%, #681713 55%, #460e0b 100%);
+  clip-path: polygon(
+    15px 0,
+    calc(100% - 15px) 0,
+    100% 50%,
+    calc(100% - 15px) 100%,
+    15px 100%,
+    0 50%
+  );
+}
+
+.play-btn:hover {
+  background: linear-gradient(180deg, #b3342c 0%, #7d1d18 55%, #53110d 100%);
+}
