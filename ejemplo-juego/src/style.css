@@ -234,3 +234,80 @@ canvas {
 .play-btn:hover {
   background: linear-gradient(180deg, #b3342c 0%, #7d1d18 55%, #53110d 100%);
 }
+
+.ranking-btn {
+  border: 1px solid #a8a29e;
+  border-radius: 5px;
+  padding: 8px 18px;
+  cursor: pointer;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  color: #fef3c7;
+  background: #292524;
+}
+
+.ranking-btn:hover,
+.ranking-tabs button:hover {
+  background: #44403c;
+}
+
+.ranking-modal {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(2, 6, 23, 0.8);
+}
+
+.ranking-panel {
+  width: min(440px, calc(100vw - 32px));
+  max-height: min(620px, calc(100vh - 32px));
+  overflow: auto;
+  padding: 26px;
+  border: 2px solid #d6a84a;
+  border-radius: 10px;
+  color: #f8fafc;
+  text-align: center;
+  background: linear-gradient(180deg, #172033, #0f172a);
+  box-shadow: 0 16px 45px #000;
+}
+
+.ranking-panel h2 {
+  margin: 0 0 18px;
+  color: #fde68a;
+}
+
+.ranking-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ranking-tabs button {
+  border: 1px solid #64748b;
+  border-radius: 4px;
+  padding: 7px 10px;
+  cursor: pointer;
+  color: #e2e8f0;
+  background: #1e293b;
+}
+
+.ranking-tabs button.is-selected {
+  border-color: #86efac;
+  color: #052e16;
+  background: #86efac;
+}
+
+.ranking-list {
+  min-height: 160px;
+  margin: 18px 0;
+  padding: 0 0 0 28px;
+  text-align: left;
+}
+
+.ranking-list li {
+  padding: 6px 0;
+  font-family: monospace;
+  color: #e2e8f0;
+}

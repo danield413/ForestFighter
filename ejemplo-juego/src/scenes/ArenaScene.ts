@@ -33,6 +33,7 @@ import { PauseMenu } from '../ui/PauseMenu.ts'
 import { RelicSelection } from '../ui/RelicSelection.ts'
 import { unitsToPx } from '../utils/geometry.ts'
 import { zzfx } from '../audio/zzfx.ts'
+import { saveScore } from '../systems/Leaderboard.ts'
 
 export type ArenaStartData = {
   playerName?: string
@@ -41,6 +42,8 @@ export type ArenaStartData = {
   upgrades?: RunUpgrades
   playerHp?: number
   score?: number
+  overwriteRanking?: boolean
+  cycle?: number
 }
 
 export class ArenaScene extends Phaser.Scene {
@@ -70,6 +73,8 @@ export class ArenaScene extends Phaser.Scene {
   private readonly bossClearedEnemies = new Set<EnemyBase>()
   private lastKillAt = -Infinity
   private killStreak = 0
+  private overwriteRanking = false
+  private cycle = 1
 
   constructor() {
     super(SCENE_KEYS.arena)
@@ -86,6 +91,8 @@ export class ArenaScene extends Phaser.Scene {
     this.upgrades = data?.upgrades ?? createRunUpgrades()
     this.playerHp = data?.playerHp
     this.score = data?.score ?? 0
+    this.overwriteRanking = data?.overwriteRanking ?? false
+    this.cycle = data?.cycle ?? 1
   }
 
   create(): void {
@@ -146,6 +153,8 @@ export class ArenaScene extends Phaser.Scene {
           biome: this.biome,
           upgrades: this.upgrades,
           score: this.score,
+          overwriteRanking: this.overwriteRanking,
+          cycle: this.cycle,
         })
       },
       onMainMenu: () => {
@@ -192,6 +201,8 @@ export class ArenaScene extends Phaser.Scene {
           biome: this.biome,
           upgrades: this.upgrades,
           score: this.score,
+          overwriteRanking: this.overwriteRanking,
+          cycle: this.cycle,
         })
       }
       return
@@ -242,14 +253,16 @@ export class ArenaScene extends Phaser.Scene {
 
   private spawnChaser(x: number, y: number): ChaserEnemy {
     const difficulty = DIFFICULTIES[this.difficulty]
+    const cycleScale = this.getCycleScale()
     const skins = BIOME_ENEMY_SKINS[Math.min(this.biome, 4)]
     const skin = skins[Phaser.Math.Between(0, skins.length - 1)]
     const speedVariation = Phaser.Math.FloatBetween(0.84, 1.18) * (this.difficulty === 'dificil' ? 1.12 : this.difficulty === 'normal' ? 1.05 : 1)
-    const enemy = new ChaserEnemy(this, x, y, this.player, difficulty.enemySpeedMultiplier * speedVariation, {
+    const enemy = new ChaserEnemy(this, x, y, this.player, difficulty.enemySpeedMultiplier * speedVariation * cycleScale.speed, {
       ...CHASER_ENEMY,
       ...skin,
-      maxHp: Math.round(CHASER_ENEMY.maxHp * difficulty.enemyHpMultiplier),
-      attackRangeUnits: Phaser.Math.FloatBetween(0.8, 1.35) * (this.difficulty === 'dificil' ? 1.35 : this.difficulty === 'normal' ? 1.15 : 1),
+      maxHp: Math.round(CHASER_ENEMY.maxHp * difficulty.enemyHpMultiplier * cycleScale.hp),
+      contactDamage: Math.round(CHASER_ENEMY.contactDamage * cycleScale.damage),
+      attackRangeUnits: Phaser.Math.FloatBetween(0.8, 1.35) * (this.difficulty === 'dificil' ? 1.35 : this.difficulty === 'normal' ? 1.15 : 1) * cycleScale.range,
     })
     this.registerEnemy(enemy)
     return enemy
@@ -272,25 +285,37 @@ export class ArenaScene extends Phaser.Scene {
     )
 
     const difficulty = DIFFICULTIES[this.difficulty]
+    const cycleScale = this.getCycleScale()
     const boss = new BiomeBossEnemy(
       this,
       spawnX,
       spawnY,
       this.player,
-      difficulty.enemySpeedMultiplier,
-      { ...BIOME_BOSS, texture: BIOME_BOSS_TEXTURES[Math.min(this.biome, 4)], maxHp: Math.round(BIOME_BOSS.maxHp * difficulty.bossHpMultiplier) },
+      difficulty.enemySpeedMultiplier * cycleScale.speed,
+      { ...BIOME_BOSS, texture: BIOME_BOSS_TEXTURES[Math.min(this.biome, 4)], maxHp: Math.round(BIOME_BOSS.maxHp * difficulty.bossHpMultiplier * cycleScale.bossHp), contactDamage: Math.round(BIOME_BOSS.contactDamage * cycleScale.damage), attackRangeUnits: 1.5 * cycleScale.range },
     )
     this.registerEnemy(boss, () => {
       this.setBossFilterActive(false)
       this.killRemainingEnemies()
-      if (this.biome < 4) {
-        this.openRelicSelection()
-      }
+      this.advanceAfterBoss()
     })
     return boss
   }
 
-  private openRelicSelection(): void {
+  private advanceAfterBoss(): void {
+    if (this.biome === 4) {
+      this.restartAtNextCycle()
+      return
+    }
+    const choices = chooseRelics(3, this.upgrades.relics)
+    if (choices.length === 0) {
+      this.restartBiome(this.biome + 1, this.upgrades, this.cycle)
+      return
+    }
+    this.openRelicSelection(choices)
+  }
+
+  private openRelicSelection(choices: ReturnType<typeof chooseRelics>): void {
     if (this.relicSelection || this.isGameOver) {
       return
     }
@@ -298,22 +323,24 @@ export class ArenaScene extends Phaser.Scene {
     this.waves.stop()
     this.inputController.clearBuffered()
     this.physics.world.pause()
-    this.relicSelection = new RelicSelection(this, chooseRelics(3, this.upgrades.relics), (relic) => {
+    this.relicSelection = new RelicSelection(this, choices, (relic) => {
       const upgrades = addRelic(this.upgrades, relic)
-      const nextMaxHp = PLAYER_STATS.maxHp + upgrades.maxHpBonus
-      const nextHp = Math.min(this.player.hp + (relic.healOnPick ?? 0), nextMaxHp)
 
       this.relicSelection?.destroy()
       this.relicSelection = undefined
-      this.scene.restart({
-        playerName: this.playerName,
-        difficulty: this.difficulty,
-        biome: this.biome + 1,
-        upgrades,
-        playerHp: nextHp,
-        score: this.score,
-      })
+      this.restartBiome(this.biome + 1, upgrades, this.cycle)
     })
+  }
+
+  private restartAtNextCycle(): void {
+    this.showCombatAlert(`¡VUELTA ${this.cycle + 1}!`, '#fef08a')
+    this.restartBiome(1, this.upgrades, this.cycle + 1)
+  }
+
+  private restartBiome(biome: number, upgrades: RunUpgrades, cycle: number): void {
+    const maxHp = PLAYER_STATS.maxHp + upgrades.maxHpBonus
+    this.waves.stop()
+    this.scene.restart({ playerName: this.playerName, difficulty: this.difficulty, biome, cycle, upgrades, playerHp: maxHp, score: this.score, overwriteRanking: this.overwriteRanking })
   }
 
   private registerEnemy(enemy: EnemyBase, onBeforeCheckRemaining?: () => void): void {
@@ -353,7 +380,13 @@ export class ArenaScene extends Phaser.Scene {
 
   private getWaveConfig(): WaveConfig {
     const multiplier = this.difficulty === 'facil' ? 1 : this.difficulty === 'normal' ? 1.65 : 2.35
-    return { ...WAVES, initialEnemies: Math.round(WAVES.initialEnemies * multiplier), enemiesPerWave: Math.max(1, Math.round(WAVES.enemiesPerWave * multiplier)) }
+    const cycleMultiplier = 1 + (this.cycle - 1) * 0.32
+    return { ...WAVES, initialEnemies: Math.round(WAVES.initialEnemies * multiplier * cycleMultiplier), enemiesPerWave: Math.max(1, Math.round(WAVES.enemiesPerWave * multiplier * cycleMultiplier)) }
+  }
+
+  private getCycleScale(): { speed: number; hp: number; bossHp: number; damage: number; range: number } {
+    const round = this.cycle - 1
+    return { speed: 1 + round * 0.1, hp: 1 + round * 0.18, bossHp: 1 + round * 0.28, damage: 1 + round * 0.16, range: 1 + round * 0.06 }
   }
 
   private registerKillAlert(): void {
@@ -507,6 +540,7 @@ export class ArenaScene extends Phaser.Scene {
     }
 
     this.isGameOver = true
+    saveScore(this.playerName, this.difficulty, this.score)
     this.isPaused = false
     this.pauseMenu.hide()
     this.setBossFilterActive(false)
@@ -762,7 +796,7 @@ export class ArenaScene extends Phaser.Scene {
   private createBiomeText(): void {
     const name = ['Bosque Encantado', 'Pantano Tóxico', 'Bosque Congelado', 'Desierto de Arena'][Math.min(this.biome, 4) - 1]
     this.add
-      .text(GAME_WIDTH / 2, 18, `BIOMA ${this.biome} · ${name}`, {
+      .text(GAME_WIDTH / 2, 18, `VUELTA ${this.cycle} · BIOMA ${this.biome} · ${name}`, {
         fontFamily: 'Georgia, serif',
         fontSize: '22px',
         color: '#fde68a',
